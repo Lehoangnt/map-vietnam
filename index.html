@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bản đồ Việt Nam</title>
+  <link rel="stylesheet" href="https://unpkg.com" />
+  <style>
+    html, body, #map { height: 100%; margin: 0; }
+    .island-label {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 2px 6px;
+      font: 600 12px/1.3 system-ui, sans-serif;
+      color: #0f172a;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <script src="https://unpkg.com"></script>
+  <script>
+    const map = L.map('map').setView([16.0, 107.8], 5);
+
+    // Đổi sang tile nội địa (Goong, Vietmap...) khi lên production
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 18,
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+
+    // Nạp file GeoJSON 34 tỉnh/thành của bạn
+    fetch('./vn-34-provinces.geojson')
+      .then((r) => r.json())
+      .then((geojson) => {
+        const layer = L.geoJSON(geojson, {
+          style: { color: '#1d4ed8', weight: 1.2, fillColor: '#93c5fd', fillOpacity: 0.35 },
+          onEachFeature: (feature, l) => {
+            const name = feature.properties?.name || feature.properties?.ten_tinh || 'Không rõ';
+            l.bindTooltip(name, { sticky: true });
+            l.on('mouseover', () => l.setStyle({ fillOpacity: 0.65 }));
+            l.on('mouseout', () => layer.resetStyle(l));
+          }
+        }).addTo(map);
+      })
+      .catch(() => console.warn('Chưa có file vn-34-provinces.geojson cùng thư mục.'));
+
+    const islands = [
+      { name: 'Quần đảo Hoàng Sa (Đà Nẵng)', coords: [16.5, 112.0] },
+      { name: 'Quần đảo Trường Sa (Khánh Hòa)', coords: [10.0, 114.0] }
+    ];
+
+    islands.forEach(({ name, coords }) => {
+      L.marker(coords, {
+        icon: L.divIcon({ className: 'island-label', html: name, iconSize: null })
+      }).addTo(map);
+    });
+  </script>
+</body>
+</html>
